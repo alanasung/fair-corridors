@@ -21,7 +21,9 @@ from fair_corridors.evaluate import evaluate
 from fair_corridors.fairness import SIGNAL_BITS_PER_STEP
 from fair_corridors.heuristics import HEURISTICS
 from fair_corridors.metrics import METRIC_NAMES, mean_and_ci95
+from fair_corridors.plots import make_figures
 from fair_corridors.ppo import PolicyActor, TrainConfig, train
+from fair_corridors.report import update_readme
 
 TRAIN_AIRCRAFT = 12
 TRAIN_DEMAND = 1.0
@@ -85,6 +87,7 @@ def eval_configs(signal: bool) -> dict[str, EnvConfig]:
 
 def run_learned(method: Method, seed: int, profile: Profile) -> dict:
     torch.set_num_threads(1)
+    cpu_started = time.process_time()
     env_config = EnvConfig(
         num_aircraft=TRAIN_AIRCRAFT, demand=TRAIN_DEMAND, signal_enabled=method.signal
     )
@@ -98,7 +101,13 @@ def run_learned(method: Method, seed: int, profile: Profile) -> dict:
         cell: evaluate(PolicyActor(model, 20_000 + seed), config, 10_000 + seed, profile.eval_batches)
         for cell, config in eval_configs(method.signal).items()
     }
-    return {"method": method.name, "seed": seed, "cells": cells, "history": history[::HISTORY_STRIDE]}
+    return {
+        "method": method.name,
+        "seed": seed,
+        "cells": cells,
+        "history": history[::HISTORY_STRIDE],
+        "cpu_seconds": time.process_time() - cpu_started,
+    }
 
 
 def run_heuristic(name: str, seed: int, profile: Profile) -> dict:
@@ -106,7 +115,7 @@ def run_heuristic(name: str, seed: int, profile: Profile) -> dict:
         cell: evaluate(HEURISTICS[name], config, 10_000 + seed, profile.eval_batches)
         for cell, config in eval_configs(signal=False).items()
     }
-    return {"method": name, "seed": seed, "cells": cells, "history": []}
+    return {"method": name, "seed": seed, "cells": cells, "history": [], "cpu_seconds": 0.0}
 
 
 def _per_seed(runs: list[dict], method: str, cell: str, metric: str) -> list[float]:
@@ -231,6 +240,8 @@ def main() -> None:
             "python": platform.python_version(),
             "torch": torch.__version__,
             "runtime_seconds": round(time.time() - started, 1),
+            # Wall-clock time depends on machine load; CPU time is the comparable cost.
+            "training_cpu_seconds": round(sum(r["cpu_seconds"] for r in runs), 1),
         },
         "methods": summarize_methods(runs),
         "paired_vs_headline": {
@@ -244,6 +255,9 @@ def main() -> None:
     output = Path(profile.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     (output / "results.json").write_text(json.dumps(results, indent=1) + "\n")
+    make_figures(results, output)
+    if args.profile == "full" and not args.out:
+        update_readme(Path("README.md"), results)
     print(f"wrote {output / 'results.json'} in {results['meta']['runtime_seconds']} s")
 
 
