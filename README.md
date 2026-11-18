@@ -116,7 +116,7 @@ Generated from `results/results.json`: 5 seeds, 600 training iterations per run,
 - **Larger weights buy equality with throughput.** `w=2` reduces Gini by 27.0% ± 11.9% at a price of fairness of
   4.7% ± 4.2%. `w=4` reduces it by 47.0% ± 14.3% at a price of 25.3% ± 8.4%.
 - **The centralized heuristics remain better overall.** FCFS beats the headline policy by 0.92 ± 0.14 aircraft per
-  100 steps, 3.19 ± 0.43 steps of mean delay and 7.77 ± 0.87 steps of 95th percentile delay, with no violations. The
+  100 steps, 3.19 ± 0.43 steps of mean delay and 7.76 ± 0.87 steps of 95th percentile delay, with no violations. The
   headline policy has a lower Gini than FCFS (by 0.043 ± 0.024) while delaying aircraft more in absolute terms. Gini
   is scale-invariant, so a lower value here does not mean aircraft are better off.
 - **Team reward did not help throughput.** It reached 15.13 ± 0.13 aircraft per 100 steps against 15.72 ± 0.09 for
