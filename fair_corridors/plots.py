@@ -83,9 +83,12 @@ def pareto_front(results: dict, path: Path) -> None:
     ax.errorbar(gini, throughput, xerr=[p["gini_delay"]["ci95"] for p in curve],
                 yerr=[p["throughput_per_100_steps"]["ci95"] for p in curve],
                 fmt="o", color=colour, markersize=7, elinewidth=1, label="Fairness-weight sweep", zorder=3)
-    for point, x, y in zip(curve, gini, throughput):
-        ax.annotate(f"w={point['fairness_weight']:g}", (x, y), xytext=(6, 6),
-                    textcoords="offset points", fontsize=8, color=MUTED)
+    # Low-weight points cluster, so their labels alternate above and below the curve.
+    offsets = [(8, 8), (8, -16), (-34, -16), (-30, 8)]
+    for index, (point, x, y) in enumerate(zip(curve, gini, throughput)):
+        offset = offsets[index] if index < len(offsets) else (8, 8)
+        ax.annotate(f"w={point['fairness_weight']:g}", (x, y), xytext=offset,
+                    textcoords="offset points", fontsize=8, color=INK)
     for key in ("selfish_ippo", "team_reward_ippo", "fcfs", "priority"):
         label, marker_colour, marker = METHOD_STYLES[key]
         stats = results["methods"][key][cell]
