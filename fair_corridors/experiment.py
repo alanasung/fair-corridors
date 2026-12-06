@@ -86,7 +86,9 @@ def eval_configs(signal: bool) -> dict[str, EnvConfig]:
 
 
 def run_learned(method: Method, seed: int, profile: Profile) -> dict:
+    # One thread and deterministic kernels make a run repeat bit-for-bit on the same machine.
     torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
     cpu_started = time.process_time()
     env_config = EnvConfig(
         num_aircraft=TRAIN_AIRCRAFT, demand=TRAIN_DEMAND, signal_enabled=method.signal
