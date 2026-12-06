@@ -13,6 +13,7 @@ METHOD_LABELS = {
     "selfish_ippo": "Selfish IPPO",
     "team_reward_ippo": "Team-reward IPPO",
     "signal_only": "Signal only (w=0)",
+    "fair_w1": "Signal + gap transfers (w=1, original rule)",
 }
 TABLE_METRICS = {
     "throughput_per_100_steps": "Throughput /100 steps",
@@ -35,10 +36,11 @@ def _table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+HEADLINE_LABEL = "Signal + displacement transfers (w=1)"
+
+
 def _label(method: str, headline: str) -> str:
-    if method == headline:
-        return f"**Signal + transfers (w={method.removeprefix('fair_w')})**"
-    return METHOD_LABELS[method]
+    return f"**{HEADLINE_LABEL}**" if method == headline else METHOD_LABELS[method]
 
 
 def method_table(results: dict) -> str:
@@ -82,7 +84,7 @@ def pareto_table(results: dict) -> str:
 def generalization_table(results: dict) -> str:
     meta = results["meta"]
     headline = meta["headline_method"]
-    methods = ("selfish_ippo", headline, "fcfs")
+    methods = ("selfish_ippo", meta["original_rule_method"], headline, "fcfs")
     rows = []
     for n in meta["eval_aircraft"]:
         for demand in meta["eval_demands"]:
@@ -92,7 +94,7 @@ def generalization_table(results: dict) -> str:
             for metric in ("service_rate", "gini_delay"):
                 row += [_cell(results["methods"][m][cell][metric]) for m in methods]
             rows.append(row)
-    names = ("selfish", "signal + transfers", "FCFS")
+    names = ("selfish", "gap rule", "displacement rule", "FCFS")
     header = ["Aircraft / demand", *(f"Served: {n}" for n in names), *(f"Gini: {n}" for n in names)]
     return _table(header, rows)
 
@@ -107,9 +109,10 @@ def render(results: dict) -> str:
             f"on {meta['workers']} worker processes ({meta['cpu_count']}-core {meta['platform'].split('-')[0]}).",
             "**Training traffic (12 aircraft, demand 1.0)**",
             method_table(results),
-            "**Signal + transfers minus each baseline, paired by seed** (n.s.: the 95% CI includes zero)",
+            "**Signal + displacement transfers minus each baseline, paired by seed** "
+            "(n.s.: the 95% CI includes zero)",
             paired_table(results),
-            "**Fairness-weight sweep (price of fairness is relative to w=0)**",
+            "**Fairness-weight sweep, original gap rule (price of fairness is relative to w=0)**",
             pareto_table(results),
             "**Held-out traffic**",
             generalization_table(results),

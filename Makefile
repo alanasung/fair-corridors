@@ -5,7 +5,7 @@ STAMP := $(VENV)/.installed
 
 export MPLCONFIGDIR := $(CURDIR)/.cache/matplotlib
 
-.PHONY: setup test smoke reproduce repro-check clean
+.PHONY: setup test smoke reproduce diagnostics repro-check clean
 
 setup: $(STAMP)
 
@@ -23,6 +23,9 @@ smoke: $(STAMP)
 
 reproduce: $(STAMP)
 	$(BIN)/python -m fair_corridors.experiment --profile full
+
+diagnostics: $(STAMP)
+	$(BIN)/python -m fair_corridors.diagnostics
 
 # Two smoke runs with different worker counts must produce identical results.
 repro-check: $(STAMP)

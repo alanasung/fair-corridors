@@ -31,6 +31,10 @@ EVAL_AIRCRAFT = (8, 12, 18, 24)
 EVAL_DEMANDS = (0.7, 1.0, 1.3)
 # Fixed on development seeds (100+) before the reported seeds (0-4) were run.
 HEADLINE_WEIGHT = 1.0
+# The original gap-scaled rule at the headline weight, kept as a baseline for the
+# displacement rule, which was chosen on development seeds 100-102 (see diagnostics.py).
+ORIGINAL_RULE_METHOD = "fair_w1"
+HEADLINE_METHOD = "displaced_w1"
 HISTORY_STRIDE = 10
 
 
@@ -44,7 +48,7 @@ class Profile:
 
 
 PROFILES = {
-    "full": Profile((0, 1, 2, 3, 4), 600, 8, (0.25, 0.5, 1.0, 2.0, 4.0), "results"),
+    "full": Profile((0, 1, 2, 3, 4), 600, 8, (0.5, 1.0, 2.0, 4.0), "results"),
     "smoke": Profile((0, 1), 4, 1, (1.0,), "results/smoke"),
 }
 
@@ -55,6 +59,7 @@ class Method:
     signal: bool = False
     team_reward: bool = False
     fairness_weight: float = 0.0
+    transfer_rule: str = "neighbours"
 
 
 def fair_method_name(weight: float) -> str:
@@ -67,6 +72,7 @@ def build_methods(weights: tuple[float, ...]) -> list[Method]:
         Method("team_reward_ippo", team_reward=True),
         Method("signal_only", signal=True),
         *(Method(fair_method_name(w), signal=True, fairness_weight=w) for w in weights),
+        Method(HEADLINE_METHOD, signal=True, fairness_weight=HEADLINE_WEIGHT, transfer_rule="displaced"),
     ]
 
 
@@ -91,7 +97,10 @@ def run_learned(method: Method, seed: int, profile: Profile) -> dict:
     torch.use_deterministic_algorithms(True)
     cpu_started = time.process_time()
     env_config = EnvConfig(
-        num_aircraft=TRAIN_AIRCRAFT, demand=TRAIN_DEMAND, signal_enabled=method.signal
+        num_aircraft=TRAIN_AIRCRAFT,
+        demand=TRAIN_DEMAND,
+        signal_enabled=method.signal,
+        transfer_rule=method.transfer_rule,
     )
     train_config = TrainConfig(
         iterations=profile.iterations,
@@ -222,8 +231,8 @@ def main() -> None:
             runs.append(future.result())
             print(f"[{done}/{len(futures)}] {runs[-1]['method']} seed {runs[-1]['seed']}", flush=True)
 
-    headline = fair_method_name(HEADLINE_WEIGHT)
-    baselines = ["selfish_ippo", "team_reward_ippo", "signal_only", *HEURISTICS]
+    headline = HEADLINE_METHOD
+    baselines = ["selfish_ippo", "team_reward_ippo", "signal_only", ORIGINAL_RULE_METHOD, *HEURISTICS]
     results = {
         "meta": {
             "profile": args.profile,
@@ -233,6 +242,7 @@ def main() -> None:
             "eval_aircraft": list(EVAL_AIRCRAFT),
             "eval_demands": list(EVAL_DEMANDS),
             "headline_method": headline,
+            "original_rule_method": ORIGINAL_RULE_METHOD,
             "signal_bits_per_aircraft_step": SIGNAL_BITS_PER_STEP,
             "env_config": asdict(EnvConfig()),
             "train_config": asdict(TrainConfig(iterations=profile.iterations)),

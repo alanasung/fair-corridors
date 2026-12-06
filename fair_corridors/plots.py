@@ -19,7 +19,8 @@ METHOD_STYLES = {
     "selfish_ippo": ("Selfish IPPO", "#1baf7a", "o"),
     "team_reward_ippo": ("Team-reward IPPO", "#eda100", "^"),
     "signal_only": ("Signal only", "#e87ba4", "v"),
-    "headline": ("Signal + transfers", "#6250d6", "P"),
+    "fair_w1": ("Gap transfers (w=1)", "#6250d6", "X"),
+    "headline": ("Displacement transfers (w=1)", "#0b0b0b", "P"),
 }
 
 METRIC_LABELS = {
@@ -78,20 +79,21 @@ def pareto_front(results: dict, path: Path) -> None:
     curve = results["pareto"]
     gini = [p["gini_delay"]["mean"] for p in curve]
     throughput = [p["throughput_per_100_steps"]["mean"] for p in curve]
-    colour = METHOD_STYLES["headline"][1]
+    colour = METHOD_STYLES["fair_w1"][1]
     ax.plot(gini, throughput, color=colour, linewidth=2, zorder=2)
     ax.errorbar(gini, throughput, xerr=[p["gini_delay"]["ci95"] for p in curve],
                 yerr=[p["throughput_per_100_steps"]["ci95"] for p in curve],
-                fmt="o", color=colour, markersize=7, elinewidth=1, label="Fairness-weight sweep", zorder=3)
+                fmt="o", color=colour, markersize=7, elinewidth=1, label="Gap-rule weight sweep", zorder=3)
     # Low-weight points cluster, so their labels alternate above and below the curve.
     offsets = [(8, 8), (8, -16), (-34, -16), (-30, 8)]
     for index, (point, x, y) in enumerate(zip(curve, gini, throughput)):
         offset = offsets[index] if index < len(offsets) else (8, 8)
         ax.annotate(f"w={point['fairness_weight']:g}", (x, y), xytext=offset,
                     textcoords="offset points", fontsize=8, color=INK)
-    for key in ("selfish_ippo", "team_reward_ippo", "fcfs", "priority"):
+    keys = _method_keys(results)
+    for key in ("selfish_ippo", "team_reward_ippo", "fcfs", "priority", "headline"):
         label, marker_colour, marker = METHOD_STYLES[key]
-        stats = results["methods"][key][cell]
+        stats = results["methods"][keys[key]][cell]
         ax.errorbar(stats["gini_delay"]["mean"], stats["throughput_per_100_steps"]["mean"],
                     xerr=stats["gini_delay"]["ci95"], yerr=stats["throughput_per_100_steps"]["ci95"],
                     fmt=marker, color=marker_colour, markersize=8, elinewidth=1, label=label, zorder=3)
