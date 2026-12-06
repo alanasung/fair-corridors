@@ -1,0 +1,376 @@
+{
+ "seeds": [
+  100,
+  101,
+  102
+ ],
+ "iterations": 600,
+ "summary": {
+  "signal_only": {
+   "push_rate_when_behind": {
+    "mean": 0.361927035345804,
+    "ci95": 0.2789928438095243
+   },
+   "push_rate_when_not_behind": {
+    "mean": 0.05898798564683743,
+    "ci95": 0.1375233842630466
+   },
+   "deference": {
+    "mean": -0.3029390496989666,
+    "ci95": 0.1974534062145191
+   },
+   "contested_decisions_behind_share": {
+    "mean": 0.3296903581521244,
+    "ci95": 0.005395355360381196
+   },
+   "paying_merge_share": {
+    "mean": 0.2940260920885069,
+    "ci95": 0.07670038827116984
+   },
+   "mean_payment_when_paying": {
+    "mean": 0.18988747844579143,
+    "ci95": 0.028237646866324642
+   },
+   "contender_share_of_payments": {
+    "mean": 0.4625810166393194,
+    "ci95": 0.18255667205895762
+   },
+   "throughput_per_100_steps": {
+    "mean": 17.122395833333332,
+    "ci95": 0.242945098466924
+   },
+   "mean_delay": {
+    "mean": 6.768771701388889,
+    "ci95": 1.457623640559067
+   },
+   "p95_delay": {
+    "mean": 18.574479166666663,
+    "ci95": 3.3764467557780473
+   },
+   "gini_delay": {
+    "mean": 0.5277413613064013,
+    "ci95": 0.11397680974989852
+   }
+  },
+  "w1_neighbours": {
+   "push_rate_when_behind": {
+    "mean": 0.3294251354856416,
+    "ci95": 1.0033162859219544
+   },
+   "push_rate_when_not_behind": {
+    "mean": 0.0496196822362908,
+    "ci95": 0.10226928278240706
+   },
+   "deference": {
+    "mean": -0.27980545324935086,
+    "ci95": 0.9816694432185364
+   },
+   "contested_decisions_behind_share": {
+    "mean": 0.34904084165973454,
+    "ci95": 0.061370134127531846
+   },
+   "paying_merge_share": {
+    "mean": 0.34142179408527623,
+    "ci95": 0.06775772850735708
+   },
+   "mean_payment_when_paying": {
+    "mean": 0.1829872136170101,
+    "ci95": 0.03403318379110479
+   },
+   "contender_share_of_payments": {
+    "mean": 0.3110213455114496,
+    "ci95": 0.07234167934668867
+   },
+   "throughput_per_100_steps": {
+    "mean": 16.998106060606062,
+    "ci95": 0.6336256791643026
+   },
+   "mean_delay": {
+    "mean": 7.8544921875,
+    "ci95": 2.112324068156766
+   },
+   "p95_delay": {
+    "mean": 19.243294270833328,
+    "ci95": 5.315316684737184
+   },
+   "gini_delay": {
+    "mean": 0.46225164890896825,
+    "ci95": 0.07686681042500074
+   }
+  },
+  "w1_contenders": {
+   "push_rate_when_behind": {
+    "mean": 0.24563978342000428,
+    "ci95": 0.4943877302074907
+   },
+   "push_rate_when_not_behind": {
+    "mean": 0.048396496807387335,
+    "ci95": 0.09469703605149385
+   },
+   "deference": {
+    "mean": -0.197243286612617,
+    "ci95": 0.39978026612453216
+   },
+   "contested_decisions_behind_share": {
+    "mean": 0.3580884016623777,
+    "ci95": 0.04817587189265398
+   },
+   "paying_merge_share": {
+    "mean": 0.16742807091740042,
+    "ci95": 0.09694908363323419
+   },
+   "mean_payment_when_paying": {
+    "mean": 0.2657649500131754,
+    "ci95": 0.05516107574946075
+   },
+   "contender_share_of_payments": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "throughput_per_100_steps": {
+    "mean": 16.92511047979798,
+    "ci95": 0.8980502505758672
+   },
+   "mean_delay": {
+    "mean": 7.339409722222221,
+    "ci95": 3.142757710206666
+   },
+   "p95_delay": {
+    "mean": 19.088932291666662,
+    "ci95": 4.6885752814119215
+   },
+   "gini_delay": {
+    "mean": 0.5006147117295772,
+    "ci95": 0.1348052020098638
+   }
+  },
+  "w1_displaced": {
+   "push_rate_when_behind": {
+    "mean": 0.005720908083989087,
+    "ci95": 0.02200492139302642
+   },
+   "push_rate_when_not_behind": {
+    "mean": 0.25184359986551275,
+    "ci95": 0.2971905719132024
+   },
+   "deference": {
+    "mean": 0.24612269178152366,
+    "ci95": 0.27534931827130127
+   },
+   "contested_decisions_behind_share": {
+    "mean": 0.26743412549746876,
+    "ci95": 0.02866837838745259
+   },
+   "paying_merge_share": {
+    "mean": 0.000686956393982636,
+    "ci95": 0.0008530524437595006
+   },
+   "mean_payment_when_paying": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "contender_share_of_payments": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "throughput_per_100_steps": {
+    "mean": 17.21511994949495,
+    "ci95": 0.3578573193760493
+   },
+   "mean_delay": {
+    "mean": 7.201714409722222,
+    "ci95": 0.8337188847990061
+   },
+   "p95_delay": {
+    "mean": 16.16888020833333,
+    "ci95": 1.5243956940560226
+   },
+   "gini_delay": {
+    "mean": 0.4300835436520755,
+    "ci95": 0.045465519563082576
+   }
+  }
+ },
+ "rows": [
+  {
+   "name": "signal_only",
+   "seed": 100,
+   "push_rate_when_behind": 0.4409871244635193,
+   "push_rate_when_not_behind": 0.05496828752642706,
+   "deference": -0.3860188369370922,
+   "contested_decisions_behind_share": 0.330028328611898,
+   "paying_merge_share": 0.2661401098901099,
+   "mean_payment_when_paying": 0.18560675883256533,
+   "contender_share_of_payments": 0.5083174708267814,
+   "throughput_per_100_steps": 17.234848484848484,
+   "mean_delay": 6.3115234375,
+   "p95_delay": 17.070507812499997,
+   "gini_delay": 0.5390245636190546
+  },
+  {
+   "name": "signal_only",
+   "seed": 101,
+   "push_rate_when_behind": 0.4114114114114114,
+   "push_rate_when_not_behind": 0.11624441132637854,
+   "deference": -0.2951670000850329,
+   "contested_decisions_behind_share": 0.33167330677290835,
+   "paying_merge_share": 0.28873483535528593,
+   "mean_payment_when_paying": 0.2027725375864631,
+   "contender_share_of_payments": 0.5016069465196924,
+   "throughput_per_100_steps": 17.075047348484848,
+   "mean_delay": 6.564453125,
+   "p95_delay": 19.714648437499996,
+   "gini_delay": 0.5669252049715274
+  },
+  {
+   "name": "signal_only",
+   "seed": 102,
+   "push_rate_when_behind": 0.23338257016248154,
+   "push_rate_when_not_behind": 0.005751258087706686,
+   "deference": -0.22763131207477486,
+   "contested_decisions_behind_share": 0.32736943907156674,
+   "paying_merge_share": 0.3272033310201249,
+   "mean_payment_when_paying": 0.18128313891834577,
+   "contender_share_of_payments": 0.37781863257148446,
+   "throughput_per_100_steps": 17.057291666666664,
+   "mean_delay": 7.430338541666667,
+   "p95_delay": 18.938281249999996,
+   "gini_delay": 0.47727431532862163
+  },
+  {
+   "name": "w1_neighbours",
+   "seed": 100,
+   "push_rate_when_behind": 0.11487481590574374,
+   "push_rate_when_not_behind": 0.003177124702144559,
+   "deference": -0.11169769120359918,
+   "contested_decisions_behind_share": 0.35036119711042313,
+   "paying_merge_share": 0.3704225352112676,
+   "mean_payment_when_paying": 0.18347139235922513,
+   "contender_share_of_payments": 0.33242459754517945,
+   "throughput_per_100_steps": 16.80871212121212,
+   "mean_delay": 8.61328125,
+   "p95_delay": 20.184374999999996,
+   "gini_delay": 0.42749908211899773
+  },
+  {
+   "name": "w1_neighbours",
+   "seed": 101,
+   "push_rate_when_behind": 0.078125,
+   "push_rate_when_not_behind": 0.08161157024793389,
+   "deference": 0.00348657024793389,
+   "contested_decisions_behind_share": 0.37305699481865284,
+   "paying_merge_share": 0.3162872154115587,
+   "mean_payment_when_paying": 0.19643779992617202,
+   "contender_share_of_payments": 0.2778620421202401,
+   "throughput_per_100_steps": 16.89749053030303,
+   "mean_delay": 8.0146484375,
+   "p95_delay": 20.750976562499993,
+   "gini_delay": 0.4868051501111653
+  },
+  {
+   "name": "w1_neighbours",
+   "seed": 102,
+   "push_rate_when_behind": 0.7952755905511811,
+   "push_rate_when_not_behind": 0.06407035175879397,
+   "deference": -0.7312052387923872,
+   "contested_decisions_behind_share": 0.32370433305012747,
+   "paying_merge_share": 0.3375556316330024,
+   "mean_payment_when_paying": 0.16905244856563317,
+   "contender_share_of_payments": 0.3227773968689292,
+   "throughput_per_100_steps": 17.28811553030303,
+   "mean_delay": 6.935546875,
+   "p95_delay": 16.79453125,
+   "gini_delay": 0.4724507144967417
+  },
+  {
+   "name": "w1_contenders",
+   "seed": 100,
+   "push_rate_when_behind": 0.018741633199464525,
+   "push_rate_when_not_behind": 0.004696673189823875,
+   "deference": -0.014044960009640652,
+   "contested_decisions_behind_share": 0.36897999506050877,
+   "paying_merge_share": 0.2053763440860215,
+   "mean_payment_when_paying": 0.2796060832710048,
+   "contender_share_of_payments": 1.0,
+   "throughput_per_100_steps": 16.51278409090909,
+   "mean_delay": 8.800130208333332,
+   "p95_delay": 21.034374999999994,
+   "gini_delay": 0.4403872084990801
+  },
+  {
+   "name": "w1_contenders",
+   "seed": 101,
+   "push_rate_when_behind": 0.32763045337895635,
+   "push_rate_when_not_behind": 0.06569709127382146,
+   "deference": -0.2619333621051349,
+   "contested_decisions_behind_share": 0.3695858362314259,
+   "paying_merge_share": 0.16949740034662045,
+   "mean_payment_when_paying": 0.27753432661408123,
+   "contender_share_of_payments": 1.0,
+   "throughput_per_100_steps": 17.07504734848485,
+   "mean_delay": 6.61328125,
+   "p95_delay": 18.966601562499996,
+   "gini_delay": 0.5456901603143656
+  },
+  {
+   "name": "w1_contenders",
+   "seed": 102,
+   "push_rate_when_behind": 0.39054726368159204,
+   "push_rate_when_not_behind": 0.07479572595851666,
+   "deference": -0.3157515377230754,
+   "contested_decisions_behind_share": 0.3356993736951983,
+   "paying_merge_share": 0.12741046831955924,
+   "mean_payment_when_paying": 0.24015444015444012,
+   "contender_share_of_payments": 1.0,
+   "throughput_per_100_steps": 17.1875,
+   "mean_delay": 6.604817708333333,
+   "p95_delay": 17.265820312499997,
+   "gini_delay": 0.515766766375286
+  },
+  {
+   "name": "w1_displaced",
+   "seed": 100,
+   "push_rate_when_behind": 0.01592356687898089,
+   "push_rate_when_not_behind": 0.3898199875853507,
+   "deference": 0.3738964207063698,
+   "contested_decisions_behind_share": 0.28048235819562306,
+   "paying_merge_share": 0.0010330578512396695,
+   "mean_payment_when_paying": 1.0,
+   "contender_share_of_payments": 1.0,
+   "throughput_per_100_steps": 17.1875,
+   "mean_delay": 7.1240234375,
+   "p95_delay": 16.460351562499994,
+   "gini_delay": 0.4450209182268721
+  },
+  {
+   "name": "w1_displaced",
+   "seed": 101,
+   "push_rate_when_behind": 0.0,
+   "push_rate_when_not_behind": 0.18852844381758346,
+   "deference": 0.18852844381758346,
+   "contested_decisions_behind_share": 0.2632490474541046,
+   "paying_merge_share": 0.0006814310051107325,
+   "mean_payment_when_paying": 1.0,
+   "contender_share_of_payments": 1.0,
+   "throughput_per_100_steps": 17.370975378787882,
+   "mean_delay": 6.911783854166666,
+   "p95_delay": 15.4638671875,
+   "gini_delay": 0.43556002983966935
+  },
+  {
+   "name": "w1_displaced",
+   "seed": 102,
+   "push_rate_when_behind": 0.0012391573729863693,
+   "push_rate_when_not_behind": 0.17718236819360414,
+   "deference": 0.17594321082061776,
+   "contested_decisions_behind_share": 0.2585709708426786,
+   "paying_merge_share": 0.00034638032559750607,
+   "mean_payment_when_paying": 1.0,
+   "contender_share_of_payments": 1.0,
+   "throughput_per_100_steps": 17.08688446969697,
+   "mean_delay": 7.569335937500001,
+   "p95_delay": 16.582421874999998,
+   "gini_delay": 0.4096696828896851
+  }
+ ]
+}
