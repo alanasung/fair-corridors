@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Install the CPU-only PyTorch wheel first; the default Linux wheel pulls in CUDA.
+      - name: Install CPU-only PyTorch
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install remaining requirements
+        run: make setup PYTHON=python
+      - name: Unit tests
+        run: make test PYTHON=python
+      - name: Smoke experiment
+        run: make smoke PYTHON=python
+      - name: Repeat run matches
+        run: make repro-check PYTHON=python
