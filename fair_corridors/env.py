@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from fair_corridors.fairness import delay_levels, merge_transfers
+from fair_corridors.fairness import delay_levels, merge_payments, settle
 
 HOLD, SLOW, FAST = 0, 1, 2
 NUM_ACTIONS = 3
@@ -37,6 +37,7 @@ class EnvConfig:
     num_aircraft: int = 12
     demand: float = 1.0  # arrival rate as a fraction of corridor capacity
     signal_enabled: bool = False
+    transfer_rule: str = "neighbours"
 
     branch_lengths: tuple[float, ...] = (6.0, 9.0, 12.0)
     branch_weights: tuple[float, ...] = (0.5, 0.3, 0.2)
@@ -179,6 +180,7 @@ class CorridorEnv:
         active = self.active
         levels = delay_levels(self.current_delays(), c.delay_bin, c.num_levels)
         radio_links = self._neighbours(c.comm_radius)
+        was_ready = self.ready
         was_airborne = self.airborne & (self.status <= ACTIVE)
 
         self.x = np.where(active, self.x - SPEEDS[actions], self.x)
@@ -222,7 +224,8 @@ class CorridorEnv:
             - c.separation_penalty * tailgating
             - c.diversion_penalty * diverted
         )
-        transfers = merge_transfers(levels, merged, radio_links, c.num_levels)
+        payments = merge_payments(c.transfer_rule, levels, merged, radio_links, was_ready, c.num_levels)
+        transfers = settle(payments)
         return self.observe(), rewards, transfers, self.t >= c.horizon
 
     def _update_in_trail(self) -> np.ndarray:

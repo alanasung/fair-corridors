@@ -11,29 +11,52 @@ import numpy as np
 
 SIGNAL_BITS_PER_STEP = 5
 
+# Who a merging aircraft pays, and how much (unit weight; the merge reward is 1):
+# - "neighbours": every radio neighbour, the level gap scaled into [0, 1], averaged over
+#   all neighbours. This is the original rule.
+# - "contenders": the same gap-scaled payment, but only to neighbours that were ready
+#   at the gate and so could have used the slot.
+# - "displaced": a flat payment of 1, split among ready neighbours more delayed than the
+#   merging aircraft. Taking the slot ahead of them is then worth nothing at weight 1.
+TRANSFER_RULES = ("neighbours", "contenders", "displaced")
+
 
 def delay_levels(delays: np.ndarray, bin_width: int, num_levels: int) -> np.ndarray:
     return np.minimum(delays // bin_width, num_levels - 1).astype(np.int64)
 
 
-def merge_transfers(
+def merge_payments(
+    rule: str,
     levels: np.ndarray,
     merged: np.ndarray,
     neighbours: np.ndarray,
+    ready: np.ndarray,
     num_levels: int,
 ) -> np.ndarray:
-    """Unit-weight reward transfer for one step.
+    """Unit-weight payments for one step, shape (envs, payer, recipient).
 
     Args:
+        rule: one of TRANSFER_RULES.
         levels: (envs, aircraft) delay levels before the step.
         merged: (envs, aircraft) True where the aircraft merged this step.
-        neighbours: (envs, aircraft, aircraft) symmetric radio adjacency before the step.
+        neighbours: (envs, aircraft, aircraft) radio adjacency before the step.
+        ready: (envs, aircraft) aircraft at the gate before the step.
         num_levels: number of delay levels, used to scale gaps into [0, 1].
-
-    Returns:
-        (envs, aircraft) transfer; each row sums to zero.
     """
-    gaps = np.clip(levels[:, None, :] - levels[:, :, None], 0, None) / (num_levels - 1)
-    neighbour_count = np.maximum(neighbours.sum(axis=2, keepdims=True), 1)
-    payments = gaps * neighbours * merged[:, :, None] / neighbour_count
+    gaps = np.clip(levels[:, None, :] - levels[:, :, None], 0, None)
+    if rule == "neighbours":
+        recipients, size = neighbours, gaps / (num_levels - 1)
+    elif rule == "contenders":
+        recipients, size = neighbours & ready[:, None, :], gaps / (num_levels - 1)
+    elif rule == "displaced":
+        recipients = neighbours & ready[:, None, :] & (gaps > 0)
+        size = np.ones(gaps.shape)
+    else:
+        raise ValueError(f"unknown transfer rule {rule!r}")
+    count = np.maximum(recipients.sum(axis=2, keepdims=True), 1)
+    return size * recipients * merged[:, :, None] / count
+
+
+def settle(payments: np.ndarray) -> np.ndarray:
+    """Net transfer per aircraft: received minus paid. Each row sums to zero."""
     return payments.sum(axis=1) - payments.sum(axis=2)
