@@ -2,9 +2,9 @@
 
 Each airborne aircraft broadcasts a 3-bit delay level, a 1-bit "ready to merge"
 flag and a 1-bit "merged this step" flag to neighbours inside radio range. When an
-aircraft merges ahead of neighbours that have waited longer, it pays each of them
-in proportion to the level gap. Payments are pairwise, so they sum to zero: the
-mechanism moves reward between aircraft without changing the team total.
+aircraft passes a gate ahead of neighbours that have waited longer, it pays them.
+Payments are pairwise, so they sum to zero: the mechanism moves reward between
+aircraft without changing the team total. Only broadcasts that were received count.
 """
 
 import numpy as np
@@ -15,8 +15,8 @@ SIGNAL_BITS_PER_STEP = 5
 # - "neighbours": every radio neighbour, the level gap scaled into [0, 1], averaged over
 #   all neighbours. This is the original rule.
 # - "contenders": the same gap-scaled payment, but only to neighbours that were ready
-#   at the gate and so could have used the slot.
-# - "displaced": a flat payment of 1, split among ready neighbours more delayed than the
+#   at the same gate and so could have used the slot.
+# - "displaced": a flat payment of 1, split among contenders more delayed than the
 #   merging aircraft. Taking the slot ahead of them is then worth nothing at weight 1.
 TRANSFER_RULES = ("neighbours", "contenders", "displaced")
 
@@ -30,7 +30,7 @@ def merge_payments(
     levels: np.ndarray,
     merged: np.ndarray,
     neighbours: np.ndarray,
-    ready: np.ndarray,
+    contenders: np.ndarray,
     num_levels: int,
 ) -> np.ndarray:
     """Unit-weight payments for one step, shape (envs, payer, recipient).
@@ -38,18 +38,18 @@ def merge_payments(
     Args:
         rule: one of TRANSFER_RULES.
         levels: (envs, aircraft) delay levels before the step.
-        merged: (envs, aircraft) True where the aircraft merged this step.
-        neighbours: (envs, aircraft, aircraft) radio adjacency before the step.
-        ready: (envs, aircraft) aircraft at the gate before the step.
+        merged: (envs, aircraft) True where the aircraft passed its gate this step.
+        neighbours: (envs, aircraft, aircraft) received radio links before the step.
+        contenders: (envs, payer, recipient) links to aircraft ready at the payer's gate.
         num_levels: number of delay levels, used to scale gaps into [0, 1].
     """
     gaps = np.clip(levels[:, None, :] - levels[:, :, None], 0, None)
     if rule == "neighbours":
         recipients, size = neighbours, gaps / (num_levels - 1)
     elif rule == "contenders":
-        recipients, size = neighbours & ready[:, None, :], gaps / (num_levels - 1)
+        recipients, size = contenders, gaps / (num_levels - 1)
     elif rule == "displaced":
-        recipients = neighbours & ready[:, None, :] & (gaps > 0)
+        recipients = contenders & (gaps > 0)
         size = np.ones(gaps.shape)
     else:
         raise ValueError(f"unknown transfer rule {rule!r}")

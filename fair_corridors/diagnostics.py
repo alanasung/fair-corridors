@@ -10,6 +10,10 @@ Two measurements on a trained policy:
   of that goes to aircraft that were ready at the gate and so could have used the slot.
 
 Usage: python -m fair_corridors.diagnostics  (trains on development seeds 100-102)
+
+This is the round-two analysis on the single merge. The archived numbers in
+results/single_merge/diagnostics.json come from the code at tag single-merge-v2;
+the current observation vector differs, so a rerun here gives different values.
 """
 
 import argparse
@@ -42,9 +46,9 @@ def gate_diagnostics(policy: Policy, env_config: EnvConfig, seed: int, batches: 
         done = False
         while not done:
             levels = delay_levels(env.current_delays(), c.delay_bin, c.num_levels)
-            links = env._neighbours(c.comm_radius)
+            links = env.heard
             ready = env.ready
-            contenders = links & ready[:, None, :]
+            contenders = env.heard_contenders()
             gate_open = (env.steps_until_open() == 0)[:, None]
             contested = ready & gate_open & contenders.any(axis=2)
             behind = (contenders & (levels[:, None, :] > levels[:, :, None])).any(axis=2)
@@ -58,11 +62,11 @@ def gate_diagnostics(policy: Policy, env_config: EnvConfig, seed: int, batches: 
             was_waiting = env.merge_step > env.t + 1
             obs, _, _, done = env.step(actions)
             merged = was_waiting & (env.merge_step == env.t)
-            payments = merge_payments(c.transfer_rule, levels, merged, links, ready, c.num_levels)
+            payments = merge_payments(c.transfer_rule, levels, merged, links, contenders, c.num_levels)
             merges += int(merged.sum())
             paying += int((payments.sum(axis=2) > 0).sum())
             paid += float(payments.sum())
-            paid_to_contenders += float((payments * ready[:, None, :]).sum())
+            paid_to_contenders += float((payments * contenders).sum())
 
     def rate(key: str) -> float:
         decisions, pushes = counts[key]

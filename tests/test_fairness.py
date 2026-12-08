@@ -12,7 +12,8 @@ def transfers(levels, merged, links=None, ready=None, rule="neighbours"):
     levels, merged = np.array(levels), np.array(merged)
     links = adjacency(levels.shape[1]) if links is None else links
     ready = np.ones(levels.shape, dtype=bool) if ready is None else np.array(ready)
-    return settle(merge_payments(rule, levels, merged, links, ready, num_levels=8))
+    contenders = links & ready[:, None, :]
+    return settle(merge_payments(rule, levels, merged, links, contenders, num_levels=8))
 
 
 def test_delay_levels_quantize_and_saturate():

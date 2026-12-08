@@ -4,6 +4,9 @@ from conftest import place_aircraft
 
 from fair_corridors.env import (
     ACTIVE,
+    LAYOUTS,
+    THREE_MERGES,
+    TWO_MERGES,
     DIVERTED,
     FAST,
     HOLD,
@@ -98,16 +101,18 @@ def test_only_the_follower_pays_for_tailgating(two_aircraft_env):
     assert rewards[0, 1] - rewards[0, 0] == pytest.approx(-env.config.separation_penalty)
 
 
-@pytest.mark.parametrize("seed", range(3))
-def test_corridor_capacity_is_never_exceeded(seed):
-    config = EnvConfig(num_envs=16, num_aircraft=24, demand=1.3)
+@pytest.mark.parametrize("layout", LAYOUTS)
+@pytest.mark.parametrize("seed", range(2))
+def test_corridor_capacity_is_never_exceeded(layout, seed):
+    config = EnvConfig(num_envs=16, num_aircraft=24, demand=1.3, layout=LAYOUTS[layout])
     for env in random_rollout(config, seed):
         assert env.corridor_occupancy().max() <= config.corridor_capacity
 
 
-@pytest.mark.parametrize("seed", range(3))
-def test_accepted_entries_respect_headway(seed):
-    config = EnvConfig(num_envs=16, num_aircraft=24, demand=1.3)
+@pytest.mark.parametrize("layout", LAYOUTS)
+@pytest.mark.parametrize("seed", range(2))
+def test_accepted_entries_respect_headway(layout, seed):
+    config = EnvConfig(num_envs=16, num_aircraft=24, demand=1.3, layout=LAYOUTS[layout])
     env = None
     for env in random_rollout(config, seed):
         pass
@@ -127,9 +132,10 @@ def test_terminal_states_are_absorbing(seed):
         previous = env.status.copy()
 
 
-@pytest.mark.parametrize("seed", range(3))
-def test_release_onto_a_branch_never_creates_a_conflict(seed):
-    config = EnvConfig(num_envs=8, num_aircraft=24, demand=1.3)
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_release_onto_a_segment_never_creates_a_conflict(layout):
+    config = EnvConfig(num_envs=8, num_aircraft=24, demand=1.3, layout=LAYOUTS[layout])
+    seed = 0
     env = CorridorEnv(config, seed)
     done = False
     while not done:
@@ -187,3 +193,88 @@ def test_gate_stage_game_has_chicken_structure():
     yield_to_pusher = stage_payoff(HOLD, FAST)
     both_push = stage_payoff(FAST, FAST)
     assert push_alone > both_yield >= yield_to_pusher > both_push
+
+
+def test_layout_geometry_is_consistent():
+    for layout in LAYOUTS.values():
+        gates = layout.gate_positions()
+        assert np.allclose(gates[0], 0.0)
+        for gate, link in enumerate(layout.gate_exits[1:], start=1):
+            end = gates[layout.segment_gates[link]]
+            angle = layout.segment_angles[link]
+            start = end + layout.segment_lengths[link] * np.array([np.cos(angle), np.sin(angle)])
+            assert np.allclose(start, gates[gate])
+        assert sum(layout.entry_weights) == pytest.approx(1.0)
+    assert TWO_MERGES.route_lengths().tolist() == [5.0, 9.0, 10.0, 12.0]
+    assert THREE_MERGES.route_lengths().max() == 15.0
+
+
+def test_lone_aircraft_crosses_two_merges_with_zero_delay():
+    config = EnvConfig(num_envs=1, num_aircraft=1, layout=TWO_MERGES)
+    env = CorridorEnv(config, seed=0)
+    place_aircraft(env, [7.0], [3])
+    rewards = []
+    while env.status[0, 0] != MERGED:
+        _, reward, _, _ = env.step(np.full((1, 1), FAST))
+        rewards.append(float(reward[0, 0]))
+    assert env.final_delays()[0, 0] == 0
+    # Only the final merge is rewarded; passing gate 1 is not.
+    assert rewards.count(max(rewards)) == 1 and rewards[-1] == max(rewards)
+
+
+def test_passing_an_intermediate_gate_moves_the_aircraft_onto_the_link():
+    env = CorridorEnv(EnvConfig(num_envs=1, num_aircraft=1, layout=TWO_MERGES), seed=0)
+    place_aircraft(env, [1.0], [2])
+    env.step(np.full((1, 1), FAST))
+    assert env.segment[0, 0] == 0 and env.status[0, 0] == ACTIVE
+    assert env.x[0, 0] == TWO_MERGES.segment_lengths[0]
+    assert env.next_headway_step[0].tolist() == [0, env.config.headway]
+
+
+def test_gates_keep_separate_headways():
+    env = CorridorEnv(EnvConfig(num_envs=1, num_aircraft=2, layout=TWO_MERGES), seed=0)
+    place_aircraft(env, [1.0, 1.0], [1, 2])
+    env.step(np.array([[FAST, FAST]]))
+    assert env.status[0, 0] == MERGED and env.segment[0, 1] == 0
+    assert env.gate_conflicts[0] == 0
+
+
+def test_contenders_are_only_aircraft_at_the_same_gate():
+    env = CorridorEnv(EnvConfig(num_envs=1, num_aircraft=3, layout=THREE_MERGES), seed=0)
+    # Aircraft 0 and 1 wait at gate 0; aircraft 2 waits at gate 1, within radio range.
+    place_aircraft(env, [1.0, 1.0, 1.0], [1, 0, 3])
+    contenders = env.heard_contenders()[0]
+    assert contenders[0].tolist() == [False, True, False]
+    assert contenders[2].tolist() == [False, False, False]
+
+
+def test_total_degradation_hides_every_contender():
+    config = EnvConfig(num_envs=1, num_aircraft=2, sensing_miss=1.0, message_loss=1.0, signal_enabled=True)
+    env = CorridorEnv(config, seed=0)
+    place_aircraft(env, [1.0, 1.0], [0, 1])
+    assert not env.sensed_contenders().any() and not env.heard_contenders().any()
+    obs = env.observe()
+    assert (obs[0, :, 8] == 0).all() and (obs[0, :, 13] == 0).all()
+
+
+def test_degradation_does_not_change_the_traffic():
+    intact = CorridorEnv(EnvConfig(num_envs=4), seed=7)
+    degraded = CorridorEnv(EnvConfig(num_envs=4, sensing_miss=0.3, message_loss=0.5, link_outage=0.3), seed=7)
+    for name in ("scheduled", "segment", "battery"):
+        assert (getattr(intact, name) == getattr(degraded, name)).all()
+
+
+def test_link_outage_matches_its_long_run_share():
+    env = CorridorEnv(EnvConfig(num_envs=2000, link_outage=0.3), seed=0)
+    down = []
+    for _ in range(60):
+        env._update_link()
+        down.append(1.0 - env.link_up.mean())
+    assert np.mean(down) == pytest.approx(0.3, abs=0.02)
+
+
+def test_randomized_degradation_stays_within_its_range():
+    config = EnvConfig(num_envs=500, sensing_miss=0.3, message_loss=1.0, randomize_degradation=True)
+    env = CorridorEnv(config, seed=0)
+    assert 0 <= env.miss_prob.min() and env.miss_prob.max() <= 0.3
+    assert env.loss_prob.std() > 0.2
