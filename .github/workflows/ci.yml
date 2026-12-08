@@ -20,9 +20,12 @@ jobs:
           .venv/bin/pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
       - name: Install remaining requirements
         run: make setup PYTHON=python
-      - name: Unit tests
-        run: make test PYTHON=python
+      # The smoke run comes first so the report and figure tests have results to read.
       - name: Smoke experiment
         run: make smoke PYTHON=python
+      - name: Figures from smoke results
+        run: make figures PYTHON=python RESULTS=results/smoke/results.json
+      - name: Unit tests
+        run: make test PYTHON=python
       - name: Repeat run matches
         run: make repro-check PYTHON=python

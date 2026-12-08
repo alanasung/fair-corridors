@@ -9,25 +9,39 @@ END_MARKER = "<!-- results:end -->"
 
 METHOD_LABELS = {
     "fcfs": "FCFS (central)",
-    "priority": "Lowest battery first (central)",
-    "selfish_ippo": "Selfish IPPO",
-    "team_reward_ippo": "Team-reward IPPO",
-    "signal_only": "Signal only (w=0)",
-    "fair_w1": "Signal + gap transfers (w=1, original rule)",
+    "fcfs_fallback": "FCFS + level-priority fallback (central)",
+    "random_access": "Random access (local)",
+    "approach_priority": "Approach priority (local)",
+    "level_priority": "Level priority (local + broadcast)",
+    "ippo_local": "IPPO, sensing only",
+    "ippo_signal": "IPPO + broadcast",
+    "ippo_signal_sampled": "IPPO + broadcast, sampled actions",
+    "ippo_displaced": "IPPO + broadcast + displacement transfers",
+    "ippo_signal_randomized": "IPPO + broadcast, trained on degraded information",
 }
-TABLE_METRICS = {
-    "throughput_per_100_steps": "Throughput /100 steps",
-    "service_rate": "Served",
-    "mean_delay": "Mean delay",
-    "p95_delay": "P95 delay",
-    "gini_delay": "Gini",
-    "violations_per_100_aircraft": "Violations /100 aircraft",
-    "diversion_rate": "Diverted",
+CONDITION_LABELS = {
+    "intact": "Intact",
+    "link_down": "Link down 30%",
+    "loss50_miss10": "+ loss 50%, miss 10%",
+    "loss90_miss20": "+ loss 90%, miss 20%",
+    "silent_miss10": "+ no broadcasts, miss 10%",
+    "silent_miss30": "+ no broadcasts, miss 30%",
+}
+WIDE_METRICS = {
+    "throughput_per_100_steps": "Throughput (aircraft per 100 steps)",
+    "mean_delay": "Mean delay (steps)",
+    "violations_per_100_aircraft": "Violations per 100 aircraft",
+    "gini_delay": "Gini coefficient of delay",
 }
 
 
-def _cell(stats: dict, digits: int = 3) -> str:
+def _cell(stats: dict, digits: int = 2) -> str:
     return f"{stats['mean']:.{digits}f} ± {stats['ci95']:.{digits}f}"
+
+
+def _diff(stats: dict) -> str:
+    mark = "" if stats["ci_excludes_zero"] else " (n.s.)"
+    return f"{stats['mean']:+.2f} ± {stats['ci95']:.2f}{mark}"
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -36,88 +50,73 @@ def _table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-HEADLINE_LABEL = "Signal + displacement transfers (w=1)"
+def _methods(meta: dict) -> list[str]:
+    return [*meta["central"], *meta["decentralized"], *meta["learned"]]
 
 
-def _label(method: str, headline: str) -> str:
-    return f"**{HEADLINE_LABEL}**" if method == headline else METHOD_LABELS[method]
-
-
-def method_table(results: dict) -> str:
-    headline = results["meta"]["headline_method"]
-    cell = results["meta"]["train_cell"]
-    rows = [
-        [_label(m, headline)] + [_cell(results["methods"][m][cell][k]) for k in TABLE_METRICS]
-        for m in (*METHOD_LABELS, headline)
-    ]
-    return _table(["Method", *TABLE_METRICS.values()], rows)
-
-
-def paired_table(results: dict) -> str:
-    cell = results["meta"]["train_cell"]
-    metrics = ("throughput_per_100_steps", "mean_delay", "p95_delay", "gini_delay", "violations_per_100_aircraft")
-    rows = []
-    for baseline, comparison in results["paired_vs_headline"][cell].items():
-        row = [METHOD_LABELS[baseline]]
-        for metric in metrics:
-            stats = comparison[metric]
-            mark = "" if stats["ci_excludes_zero"] else " (n.s.)"
-            row.append(f"{stats['mean']:+.3f} ± {stats['ci95']:.3f}{mark}")
-        rows.append(row)
-    return _table(["Baseline", *(TABLE_METRICS[m] for m in metrics)], rows)
-
-
-def pareto_table(results: dict) -> str:
-    rows = [
-        [
-            f"{p['fairness_weight']:g}",
-            _cell(p["throughput_per_100_steps"]),
-            _cell(p["gini_delay"]),
-            f"{100 * p['price_of_fairness']['mean']:+.2f}% ± {100 * p['price_of_fairness']['ci95']:.2f}",
-            f"{100 * p['gini_reduction']['mean']:+.2f}% ± {100 * p['gini_reduction']['ci95']:.2f}",
-        ]
-        for p in results["pareto"]
-    ]
-    return _table(["Fairness weight", "Throughput /100 steps", "Gini", "Price of fairness", "Gini reduction"], rows)
-
-
-def generalization_table(results: dict) -> str:
+def condition_table(results: dict, metric: str) -> str:
     meta = results["meta"]
-    headline = meta["headline_method"]
-    methods = ("selfish_ippo", meta["original_rule_method"], headline, "fcfs")
+    layout = meta["train_layout"]
+    rows = [
+        [METHOD_LABELS[m]] + [_cell(results["methods"][m][f"{layout}/{c}"][metric]) for c in meta["conditions"]]
+        for m in _methods(meta)
+    ]
+    return _table(["Method", *(CONDITION_LABELS[c] for c in meta["conditions"])], rows)
+
+
+def transfer_table(results: dict) -> str:
+    meta = results["meta"]
+    header = ["Method"]
+    cells = []
+    for layout in meta["transfer_layouts"]:
+        for condition in meta["transfer_conditions"]:
+            header.append(f"{layout}, {CONDITION_LABELS[condition].lstrip('+ ')}")
+            cells.append(f"{layout}/{condition}")
+    rows = [
+        [METHOD_LABELS[m]] + [_cell(results["methods"][m][c]["throughput_per_100_steps"]) for c in cells]
+        for m in _methods(meta)
+    ]
+    return _table(header, rows)
+
+
+def comparison_table(results: dict, metric: str) -> str:
+    meta = results["meta"]
     rows = []
-    for n in meta["eval_aircraft"]:
-        for demand in meta["eval_demands"]:
-            cell = f"n{n}_d{demand:g}"
-            note = " (train)" if cell == meta["train_cell"] else ""
-            row = [f"{n} / {demand:g}{note}"]
-            for metric in ("service_rate", "gini_delay"):
-                row += [_cell(results["methods"][m][cell][metric]) for m in methods]
-            rows.append(row)
-    names = ("selfish", "gap rule", "displacement rule", "FCFS")
-    header = ["Aircraft / demand", *(f"Served: {n}" for n in names), *(f"Gini: {n}" for n in names)]
+    for cell, comparison in results["comparisons"].items():
+        layout, condition = cell.split("/")
+        local = comparison["strongest_decentralized"]
+        row = [f"{layout}, {CONDITION_LABELS[condition].lstrip('+ ')}", METHOD_LABELS[local]]
+        for method in meta["learned"]:
+            row.append(_diff(comparison["learned"][method][local][metric]))
+        rows.append(row)
+    header = ["Layout, condition", "Strongest local baseline", *(METHOD_LABELS[m] for m in meta["learned"])]
     return _table(header, rows)
 
 
 def render(results: dict) -> str:
     meta = results["meta"]
-    return "\n\n".join(
-        [
-            f"Generated from `results/results.json`: {len(meta['seeds'])} seeds, "
-            f"{meta['training_iterations']} training iterations per run, values are mean ± 95% CI "
-            f"half-width across seeds. Full run took {meta['runtime_seconds'] / 60:.1f} min "
-            f"on {meta['workers']} worker processes ({meta['cpu_count']}-core {meta['platform'].split('-')[0]}).",
-            "**Training traffic (12 aircraft, demand 1.0)**",
-            method_table(results),
-            "**Signal + displacement transfers minus each baseline, paired by seed** "
-            "(n.s.: the 95% CI includes zero)",
-            paired_table(results),
-            "**Fairness-weight sweep, original gap rule (price of fairness is relative to w=0)**",
-            pareto_table(results),
-            "**Held-out traffic**",
-            generalization_table(results),
-        ]
-    )
+    load = meta["load_average"]
+    layout = meta["train_layout"]
+    parts = [
+        f"Generated from `results/results.json`: {len(meta['seeds'])} seeds, {meta['training_iterations']} "
+        f"training iterations per learned run, {meta['eval_batches']} batches of 64 evaluation episodes per cell. "
+        f"Values are mean ± 95% CI half-width across seeds. The run took {meta['runtime_seconds'] / 60:.1f} min "
+        f"on {meta['workers']} worker processes ({meta['cpu_count']}-core {meta['platform'].split('-')[0]}), "
+        f"{meta['total_cpu_seconds'] / 60:.0f} CPU-minutes in total; the 1-minute load average was "
+        f"{load[0]:g} at the start and {load[3]:g} at the end, with other jobs sharing the machine.",
+    ]
+    for metric, label in WIDE_METRICS.items():
+        parts += [f"**{label}, `{layout}` (training layout)**", condition_table(results, metric)]
+    parts += [
+        "**Throughput on layouts never seen in training**",
+        transfer_table(results),
+        "**Learned minus the strongest decentralized baseline in each cell, paired by seed: throughput** "
+        "(n.s.: the 95% CI includes zero; the baseline is picked per cell after the fact)",
+        comparison_table(results, "throughput_per_100_steps"),
+        "**Learned minus the strongest decentralized baseline: mean delay**",
+        comparison_table(results, "mean_delay"),
+    ]
+    return "\n\n".join(parts)
 
 
 def update_readme(readme: Path, results: dict) -> None:

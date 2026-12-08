@@ -1,4 +1,4 @@
-from fair_corridors.experiment import Method, Profile, run_learned
+from fair_corridors.experiment import LEARNED, Profile, run_heuristic, run_learned
 from fair_corridors.reproducibility import differences
 
 
@@ -25,12 +25,19 @@ def test_missing_keys_and_length_changes_are_differences():
 
 
 def test_a_learned_run_repeats_exactly_for_the_same_seed():
-    profile = Profile(seeds=(3,), iterations=2, eval_batches=1, fairness_weights=(), output_dir="")
-    method = Method("fair_w1", signal=True, fairness_weight=1.0)
-    first = run_learned(method, 3, profile)
-    second = run_learned(method, 3, profile)
-    first.pop("cpu_seconds"), second.pop("cpu_seconds")
-    assert differences(first, second) == []
-    other_seed = run_learned(method, 4, profile)
-    other_seed.pop("cpu_seconds")
-    assert differences(first, other_seed) != []
+    profile = Profile(seeds=(3,), iterations=2, eval_batches=1, output_dir="")
+    method = LEARNED[1]
+    runs = [run for seed in (3, 3, 4) for run in run_learned(method, seed, profile)]
+    assert [run["method"] for run in runs[:2]] == ["ippo_signal", "ippo_signal_sampled"]
+    for run in runs:
+        run.pop("cpu_seconds"), run.pop("train_cpu_seconds")
+    assert differences(runs[0:2], runs[2:4]) == []
+    assert differences(runs[0:2], runs[4:6]) != []
+
+
+def test_a_stochastic_baseline_repeats_exactly_for_the_same_seed():
+    profile = Profile(seeds=(3,), iterations=0, eval_batches=1, output_dir="")
+    runs = [run_heuristic("random_access", 3, profile)[0] for _ in range(2)]
+    for run in runs:
+        run.pop("cpu_seconds")
+    assert differences(runs[0], runs[1]) == []

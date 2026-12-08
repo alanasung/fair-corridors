@@ -4,40 +4,44 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fair_corridors.experiment import TRAIN_CELL, paired_differences, pareto_curve
+from fair_corridors.experiment import LEARNED_NAMES, comparisons, paired_difference, strongest
 from fair_corridors.metrics import METRIC_NAMES
 from fair_corridors.report import END_MARKER, START_MARKER, render, update_readme
 
 REPO = Path(__file__).resolve().parents[1]
+CELL = "two_merges/intact"
 
 
-def fake_runs(method: str, throughput: list[float], gini: list[float]) -> list[dict]:
+def fake_runs(method: str, throughput: list[float]) -> list[dict]:
     runs = []
-    for seed, (tp, g) in enumerate(zip(throughput, gini)):
+    for seed, value in enumerate(throughput):
         metrics = dict.fromkeys(METRIC_NAMES, 1.0)
-        metrics.update(throughput_per_100_steps=tp, gini_delay=g)
-        runs.append({"method": method, "seed": seed, "cells": {TRAIN_CELL: metrics}, "history": []})
+        metrics["throughput_per_100_steps"] = value
+        runs.append({"method": method, "seed": seed, "cells": {CELL: metrics}, "history": []})
     return runs
 
 
-def test_price_of_fairness_is_relative_throughput_loss_paired_by_seed():
-    runs = fake_runs("signal_only", [10.0, 20.0, 30.0], [0.5, 0.5, 0.5])
-    runs += fake_runs("fair_w1", [9.0, 18.0, 27.0], [0.4, 0.4, 0.4])
-    curve = pareto_curve(runs, (1.0,))
-    assert curve[0]["price_of_fairness"]["mean"] == 0.0
-    assert curve[1]["price_of_fairness"]["mean"] == pytest.approx(0.1)
-    assert curve[1]["price_of_fairness"]["ci95"] == pytest.approx(0.0, abs=1e-12)
-    assert curve[1]["gini_reduction"]["mean"] == pytest.approx(0.2)
-
-
 def test_paired_differences_cancel_shared_seed_effects():
-    runs = fake_runs("a", [10.0, 20.0, 30.0], [0.5, 0.6, 0.7])
-    runs += fake_runs("b", [9.0, 19.0, 29.0], [0.5, 0.6, 0.7])
-    result = paired_differences(runs, "a", ["b"], TRAIN_CELL)["b"]
-    assert result["throughput_per_100_steps"]["mean"] == pytest.approx(1.0)
-    assert result["throughput_per_100_steps"]["ci95"] == pytest.approx(0.0, abs=1e-12)
-    assert result["throughput_per_100_steps"]["ci_excludes_zero"]
-    assert not result["gini_delay"]["ci_excludes_zero"]
+    runs = fake_runs("a", [10.0, 20.0, 30.0]) + fake_runs("b", [9.0, 19.0, 29.0])
+    result = paired_difference(runs, "a", "b", CELL, "throughput_per_100_steps")
+    assert result["mean"] == pytest.approx(1.0)
+    assert result["ci95"] == pytest.approx(0.0, abs=1e-12)
+    assert result["ci_excludes_zero"]
+    assert not paired_difference(runs, "a", "b", CELL, "gini_delay")["ci_excludes_zero"]
+
+
+def test_learned_methods_are_compared_with_the_strongest_local_baseline():
+    runs = fake_runs("random_access", [1.0, 1.0, 1.0])
+    runs += fake_runs("approach_priority", [5.0, 6.0, 7.0])
+    runs += fake_runs("level_priority", [4.0, 4.0, 4.0])
+    runs += fake_runs("fcfs_fallback", [9.0, 9.0, 9.0])
+    for method in LEARNED_NAMES:
+        runs += fake_runs(method, [3.0, 4.0, 5.0])
+    assert strongest(runs, ("random_access", "approach_priority", "level_priority"), CELL) == "approach_priority"
+    result = comparisons(runs, [CELL])[CELL]
+    assert result["strongest_decentralized"] == "approach_priority"
+    diff = result["learned"]["ippo_local"]["approach_priority"]["throughput_per_100_steps"]
+    assert diff["mean"] == pytest.approx(-2.0)
 
 
 def test_update_readme_replaces_only_the_marked_block(tmp_path, monkeypatch):
@@ -48,19 +52,26 @@ def test_update_readme_replaces_only_the_marked_block(tmp_path, monkeypatch):
     assert readme.read_text() == f"before\n{START_MARKER}\nNEW\n{END_MARKER}\nafter\n"
 
 
-def test_readme_tables_match_committed_results():
+def committed_results() -> dict:
     path = REPO / "results" / "results.json"
     if not path.exists():
         pytest.skip("no committed full results yet")
-    results = json.loads(path.read_text())
-    assert render(results) in (REPO / "README.md").read_text()
+    return json.loads(path.read_text())
+
+
+def test_readme_tables_match_committed_results():
+    assert render(committed_results()) in (REPO / "README.md").read_text()
 
 
 def test_committed_results_cover_at_least_five_seeds():
-    path = REPO / "results" / "results.json"
-    if not path.exists():
-        pytest.skip("no committed full results yet")
-    results = json.loads(path.read_text())
+    results = committed_results()
     assert len(results["meta"]["seeds"]) >= 5
-    per_seed = results["methods"]["selfish_ippo"][TRAIN_CELL]["gini_delay"]["per_seed"]
+    per_seed = results["methods"]["ippo_signal"]["two_merges/intact"]["gini_delay"]["per_seed"]
     assert len(per_seed) >= 5 and np.std(per_seed) > 0
+
+
+def test_smoke_results_render(tmp_path):
+    path = REPO / "results" / "smoke" / "results.json"
+    if not path.exists():
+        pytest.skip("run make smoke first")
+    assert "Strongest local baseline" in render(json.loads(path.read_text()))

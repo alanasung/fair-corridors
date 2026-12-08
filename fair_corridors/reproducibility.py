@@ -3,7 +3,7 @@
 Usage: python -m fair_corridors.reproducibility RESULTS_A.json RESULTS_B.json
 
 Every value must match exactly, except the fields listed in VOLATILE_META, which
-record wall-clock time, CPU time and the worker count rather than results.
+record wall-clock time, CPU time, machine load and the worker count rather than results.
 """
 
 import argparse
@@ -11,7 +11,9 @@ import json
 import sys
 from pathlib import Path
 
-VOLATILE_META = frozenset({"runtime_seconds", "training_cpu_seconds", "workers"})
+VOLATILE_META = frozenset(
+    {"runtime_seconds", "training_cpu_seconds", "total_cpu_seconds", "load_average", "workers"}
+)
 
 
 def differences(first, second, path: str = "") -> list[str]:

@@ -104,10 +104,11 @@ def shape_rewards(
 
 
 class PolicyActor:
-    """Samples actions for the aircraft currently able to act."""
+    """Acts for the aircraft currently able to act: samples, or takes the most likely action."""
 
-    def __init__(self, model: ActorCritic, seed: int):
+    def __init__(self, model: ActorCritic, seed: int, greedy: bool = False):
         self.model = model
+        self.greedy = greedy
         self.generator = torch.Generator().manual_seed(seed)
 
     @torch.no_grad()
@@ -115,9 +116,12 @@ class PolicyActor:
         actions = np.zeros(obs.shape[:2], dtype=np.int64)
         mask = env.active
         if mask.any():
-            probs = self.model.distribution(torch.from_numpy(obs[mask])).probs
-            sampled = torch.multinomial(probs, 1, generator=self.generator).squeeze(-1)
-            actions[mask] = sampled.numpy()
+            logits = self.model.actor(torch.from_numpy(obs[mask]))
+            if self.greedy:
+                chosen = logits.argmax(dim=-1)
+            else:
+                chosen = torch.multinomial(logits.softmax(dim=-1), 1, generator=self.generator).squeeze(-1)
+            actions[mask] = chosen.numpy()
         return actions
 
 
