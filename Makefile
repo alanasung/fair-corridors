@@ -5,7 +5,7 @@ STAMP := $(VENV)/.installed
 
 export MPLCONFIGDIR := $(CURDIR)/.cache/matplotlib
 
-.PHONY: setup test smoke reproduce figures budget-check diagnostics repro-check clean
+.PHONY: setup test smoke dev reproduce figures budget-check diagnostics repro-check clean
 
 setup: $(STAMP)
 
@@ -21,6 +21,11 @@ test: $(STAMP)
 smoke: $(STAMP)
 	$(BIN)/python -m fair_corridors.experiment --profile smoke
 
+# Candidate settings on development seeds; writes results/dev/ and the README selection table.
+dev: $(STAMP)
+	$(BIN)/python -m fair_corridors.experiment --profile dev
+
+# The reported run, on seeds never used for a choice.
 reproduce: $(STAMP)
 	$(BIN)/python -m fair_corridors.experiment --profile full
 

@@ -90,7 +90,7 @@ a fully idle machine was not available for the whole run.
 ## Results
 
 <!-- results:start -->
-Generated from `results/results.json`: 5 seeds, 400 training iterations per learned run, 4 batches of 64 evaluation episodes per cell. Values are mean ± 95% CI half-width across seeds. The run took 71.9 min on 8 worker processes (10-core macOS), 72 CPU-minutes in total; the 1-minute load average was 8.1 at the start and 17.5 at the end, with other jobs sharing the machine.
+Generated from `results/results.json`: 5 reported seeds (0, 1, 2, 3, 4), 400 training iterations per learned run, 4 batches of 64 evaluation episodes per cell. Values are mean ± 95% CI half-width across seeds. The run took 71.9 min on 8 worker processes (10-core macOS), 72 CPU-minutes in total; the 1-minute load average was 8.1 at the start and 17.5 at the end, with other jobs sharing the machine.
 
 **Throughput (aircraft per 100 steps), `two_merges` (training layout)**
 
@@ -167,39 +167,38 @@ Generated from `results/results.json`: 5 seeds, 400 training iterations per lear
 | IPPO + broadcast + displacement transfers | 12.37 ± 1.61 | 12.47 ± 1.55 | 10.74 ± 1.75 | 10.94 ± 1.79 | 10.85 ± 1.79 | 10.96 ± 2.09 |
 | IPPO + broadcast, trained on degraded information | 15.35 ± 0.25 | 15.01 ± 0.17 | 14.38 ± 0.26 | 14.08 ± 0.19 | 14.71 ± 0.24 | 14.37 ± 0.20 |
 
-**Learned minus the strongest decentralized baseline in each cell, paired by seed: throughput** (n.s.: the 95% CI includes zero; the baseline is picked per cell after the fact)
+**Learned minus the strongest decentralized baseline in each cell, paired by seed: throughput, `two_merges`** (n.s.: the 95% CI includes zero; the baseline is picked per cell after the fact)
 
-| Layout, condition | Strongest local baseline | IPPO, sensing only | IPPO + broadcast | IPPO + broadcast, sampled actions | IPPO + broadcast + displacement transfers | IPPO + broadcast, trained on degraded information |
+| Method | two_merges, Intact | two_merges, Link down 30% | two_merges, loss 50%, miss 10% | two_merges, loss 90%, miss 20% | two_merges, no broadcasts, miss 10% | two_merges, no broadcasts, miss 30% |
 |---|---|---|---|---|---|---|
-| two_merges, Intact | Level priority (local + broadcast) | -2.80 ± 0.21 | -2.52 ± 0.73 | -2.58 ± 0.48 | -6.32 ± 1.66 | -2.88 ± 0.37 |
-| two_merges, Link down 30% | Level priority (local + broadcast) | -2.80 ± 0.21 | -2.52 ± 0.73 | -2.58 ± 0.48 | -6.32 ± 1.66 | -2.88 ± 0.37 |
-| two_merges, loss 50%, miss 10% | Approach priority (local) | -2.47 ± 0.26 | -2.68 ± 0.24 | -2.57 ± 0.17 | -5.83 ± 1.81 | -2.64 ± 0.07 |
-| two_merges, loss 90%, miss 20% | Approach priority (local) | -2.25 ± 0.25 | -2.86 ± 0.26 | -2.56 ± 0.20 | -5.59 ± 1.69 | -2.51 ± 0.15 |
-| two_merges, no broadcasts, miss 10% | Approach priority (local) | -2.47 ± 0.26 | -3.28 ± 0.49 | -2.94 ± 0.28 | -6.01 ± 1.73 | -2.80 ± 0.19 |
-| two_merges, no broadcasts, miss 30% | Approach priority (local) | -2.04 ± 0.17 | -2.58 ± 0.34 | -2.42 ± 0.18 | -5.43 ± 1.65 | -2.26 ± 0.20 |
-| single_merge, Intact | Level priority (local + broadcast) | -2.87 ± 0.28 | -2.41 ± 0.74 | -2.39 ± 0.40 | -5.68 ± 1.61 | -2.70 ± 0.24 |
-| single_merge, no broadcasts, miss 10% | Approach priority (local) | -2.31 ± 0.31 | -3.03 ± 0.45 | -2.57 ± 0.32 | -5.09 ± 1.65 | -2.55 ± 0.07 |
-| two_merges_stretched, Intact | Level priority (local + broadcast) | -2.30 ± 0.30 | -2.10 ± 0.62 | -2.20 ± 0.36 | -5.99 ± 1.76 | -2.35 ± 0.23 |
-| two_merges_stretched, no broadcasts, miss 10% | Approach priority (local) | -2.11 ± 0.28 | -2.70 ± 0.27 | -2.39 ± 0.14 | -5.49 ± 1.83 | -2.35 ± 0.19 |
-| three_merges, Intact | Level priority (local + broadcast) | -2.63 ± 0.34 | -2.30 ± 0.64 | -2.31 ± 0.43 | -6.40 ± 1.81 | -2.53 ± 0.24 |
-| three_merges, no broadcasts, miss 10% | Approach priority (local) | -2.32 ± 0.32 | -2.89 ± 0.29 | -2.58 ± 0.34 | -5.96 ± 2.14 | -2.55 ± 0.20 |
+| *Strongest local baseline* | Level priority (local + broadcast) | Level priority (local + broadcast) | Approach priority (local) | Approach priority (local) | Approach priority (local) | Approach priority (local) |
+| IPPO, sensing only | -2.80 ± 0.21 | -2.80 ± 0.21 | -2.47 ± 0.26 | -2.25 ± 0.25 | -2.47 ± 0.26 | -2.04 ± 0.17 |
+| IPPO + broadcast | -2.52 ± 0.73 | -2.52 ± 0.73 | -2.68 ± 0.24 | -2.86 ± 0.26 | -3.28 ± 0.49 | -2.58 ± 0.34 |
+| IPPO + broadcast, sampled actions | -2.58 ± 0.48 | -2.58 ± 0.48 | -2.57 ± 0.17 | -2.56 ± 0.20 | -2.94 ± 0.28 | -2.42 ± 0.18 |
+| IPPO + broadcast + displacement transfers | -6.32 ± 1.66 | -6.32 ± 1.66 | -5.83 ± 1.81 | -5.59 ± 1.69 | -6.01 ± 1.73 | -5.43 ± 1.65 |
+| IPPO + broadcast, trained on degraded information | -2.88 ± 0.37 | -2.88 ± 0.37 | -2.64 ± 0.07 | -2.51 ± 0.15 | -2.80 ± 0.19 | -2.26 ± 0.20 |
 
-**Learned minus the strongest decentralized baseline: mean delay**
+**The same, on unseen layouts: throughput**
 
-| Layout, condition | Strongest local baseline | IPPO, sensing only | IPPO + broadcast | IPPO + broadcast, sampled actions | IPPO + broadcast + displacement transfers | IPPO + broadcast, trained on degraded information |
+| Method | single_merge, Intact | single_merge, no broadcasts, miss 10% | two_merges_stretched, Intact | two_merges_stretched, no broadcasts, miss 10% | three_merges, Intact | three_merges, no broadcasts, miss 10% |
 |---|---|---|---|---|---|---|
-| two_merges, Intact | Level priority (local + broadcast) | +6.23 ± 0.30 | +5.46 ± 1.32 | +5.58 ± 0.90 | +13.51 ± 3.41 | +6.03 ± 0.84 |
-| two_merges, Link down 30% | Level priority (local + broadcast) | +6.23 ± 0.30 | +5.46 ± 1.32 | +5.58 ± 0.90 | +13.51 ± 3.41 | +6.03 ± 0.84 |
-| two_merges, loss 50%, miss 10% | Approach priority (local) | +5.71 ± 0.20 | +5.73 ± 0.56 | +5.55 ± 0.35 | +12.69 ± 3.52 | +5.68 ± 0.30 |
-| two_merges, loss 90%, miss 20% | Approach priority (local) | +5.22 ± 0.19 | +5.93 ± 0.50 | +5.51 ± 0.11 | +12.17 ± 3.38 | +5.38 ± 0.32 |
-| two_merges, no broadcasts, miss 10% | Approach priority (local) | +5.71 ± 0.20 | +6.61 ± 0.72 | +6.12 ± 0.34 | +12.75 ± 3.46 | +5.90 ± 0.38 |
-| two_merges, no broadcasts, miss 30% | Approach priority (local) | +4.81 ± 0.29 | +5.43 ± 0.60 | +5.06 ± 0.17 | +11.76 ± 3.35 | +4.87 ± 0.28 |
-| single_merge, Intact | Level priority (local + broadcast) | +6.37 ± 0.34 | +5.26 ± 1.57 | +5.21 ± 0.80 | +13.40 ± 3.35 | +5.88 ± 0.70 |
-| single_merge, no broadcasts, miss 10% | Approach priority (local) | +5.63 ± 0.26 | +6.64 ± 0.76 | +5.81 ± 0.43 | +12.37 ± 3.37 | +5.71 ± 0.28 |
-| two_merges_stretched, Intact | Level priority (local + broadcast) | +6.46 ± 0.42 | +5.78 ± 1.23 | +5.93 ± 0.76 | +14.75 ± 3.54 | +6.20 ± 0.77 |
-| two_merges_stretched, no broadcasts, miss 10% | Approach priority (local) | +5.98 ± 0.39 | +6.67 ± 0.46 | +6.17 ± 0.26 | +13.72 ± 3.92 | +6.12 ± 0.29 |
-| three_merges, Intact | Level priority (local + broadcast) | +6.92 ± 0.47 | +6.14 ± 1.28 | +6.21 ± 0.83 | +14.99 ± 3.67 | +6.60 ± 0.80 |
-| three_merges, no broadcasts, miss 10% | Approach priority (local) | +6.40 ± 0.32 | +7.18 ± 0.47 | +6.66 ± 0.40 | +14.17 ± 4.09 | +6.65 ± 0.28 |
+| *Strongest local baseline* | Level priority (local + broadcast) | Approach priority (local) | Level priority (local + broadcast) | Approach priority (local) | Level priority (local + broadcast) | Approach priority (local) |
+| IPPO, sensing only | -2.87 ± 0.28 | -2.31 ± 0.31 | -2.30 ± 0.30 | -2.11 ± 0.28 | -2.63 ± 0.34 | -2.32 ± 0.32 |
+| IPPO + broadcast | -2.41 ± 0.74 | -3.03 ± 0.45 | -2.10 ± 0.62 | -2.70 ± 0.27 | -2.30 ± 0.64 | -2.89 ± 0.29 |
+| IPPO + broadcast, sampled actions | -2.39 ± 0.40 | -2.57 ± 0.32 | -2.20 ± 0.36 | -2.39 ± 0.14 | -2.31 ± 0.43 | -2.58 ± 0.34 |
+| IPPO + broadcast + displacement transfers | -5.68 ± 1.61 | -5.09 ± 1.65 | -5.99 ± 1.76 | -5.49 ± 1.83 | -6.40 ± 1.81 | -5.96 ± 2.14 |
+| IPPO + broadcast, trained on degraded information | -2.70 ± 0.24 | -2.55 ± 0.07 | -2.35 ± 0.23 | -2.35 ± 0.19 | -2.53 ± 0.24 | -2.55 ± 0.20 |
+
+**Learned minus the strongest decentralized baseline: mean delay, `two_merges`**
+
+| Method | two_merges, Intact | two_merges, Link down 30% | two_merges, loss 50%, miss 10% | two_merges, loss 90%, miss 20% | two_merges, no broadcasts, miss 10% | two_merges, no broadcasts, miss 30% |
+|---|---|---|---|---|---|---|
+| *Strongest local baseline* | Level priority (local + broadcast) | Level priority (local + broadcast) | Approach priority (local) | Approach priority (local) | Approach priority (local) | Approach priority (local) |
+| IPPO, sensing only | +6.23 ± 0.30 | +6.23 ± 0.30 | +5.71 ± 0.20 | +5.22 ± 0.19 | +5.71 ± 0.20 | +4.81 ± 0.29 |
+| IPPO + broadcast | +5.46 ± 1.32 | +5.46 ± 1.32 | +5.73 ± 0.56 | +5.93 ± 0.50 | +6.61 ± 0.72 | +5.43 ± 0.60 |
+| IPPO + broadcast, sampled actions | +5.58 ± 0.90 | +5.58 ± 0.90 | +5.55 ± 0.35 | +5.51 ± 0.11 | +6.12 ± 0.34 | +5.06 ± 0.17 |
+| IPPO + broadcast + displacement transfers | +13.51 ± 3.41 | +13.51 ± 3.41 | +12.69 ± 3.52 | +12.17 ± 3.38 | +12.75 ± 3.46 | +11.76 ± 3.35 |
+| IPPO + broadcast, trained on degraded information | +6.03 ± 0.84 | +6.03 ± 0.84 | +5.68 ± 0.30 | +5.38 ± 0.32 | +5.90 ± 0.38 | +4.87 ± 0.28 |
 <!-- results:end -->
 
 ### What the numbers show

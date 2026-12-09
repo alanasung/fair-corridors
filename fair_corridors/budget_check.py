@@ -1,8 +1,9 @@
 """Check whether the learned policy loses only because it was trained too briefly.
 
-Trains the broadcast policy (`ippo_signal`) with a larger iteration budget on the same
-seeds and layout as the main experiment, then evaluates it greedily in two cells next to
-the decentralized baselines, with seed-paired differences.
+Trains the broadcast policy (`ippo_signal`) with a larger iteration budget on the
+round-three seeds 0-4, now retired to development use, then evaluates it greedily in two
+cells next to the decentralized baselines, with seed-paired differences. It is a
+diagnostic: no reported setting was chosen from it.
 
 Usage: python -m fair_corridors.budget_check  (writes results/budget_check.json)
 """
@@ -23,6 +24,7 @@ from fair_corridors.experiment import LEARNED, PROFILES, eval_configs, train_con
 from fair_corridors.heuristics import DECENTRALIZED, make_heuristic
 from fair_corridors.metrics import METRIC_NAMES, mean_and_ci95
 from fair_corridors.ppo import PolicyActor, TrainConfig, train
+from fair_corridors.seeds import EVAL_OFFSET, HEURISTIC_OFFSET, POLICY_OFFSET, RETIRED_SEEDS
 
 METHOD = LEARNED[1]  # ippo_signal
 CELLS = ("two_merges/intact", "two_merges/silent_miss10")
@@ -32,18 +34,19 @@ def _learned(job: tuple[int, int, int]) -> dict:
     seed, iterations, batches = job
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    model, history = train(train_config(METHOD), TrainConfig(iterations=iterations), seed)
+    trained = train(train_config(METHOD), TrainConfig(iterations=iterations), seed)
     configs = eval_configs(METHOD.signal)
-    cells = {c: evaluate(PolicyActor(model, 20_000 + seed, greedy=True), configs[c], 10_000 + seed, batches)
-             for c in CELLS}
-    curve = [h["service_rate"] for h in history]
+    policy = PolicyActor(trained.model, POLICY_OFFSET + seed, greedy=True)
+    cells = {c: evaluate(policy, configs[c], EVAL_OFFSET + seed, batches) for c in CELLS}
+    curve = [h["service_rate"] for h in trained.history]
     return {"seed": seed, "cells": cells, "service_rate_curve": curve[::25]}
 
 
 def _baseline(job: tuple[str, int, int]) -> dict:
     name, seed, batches = job
     configs = eval_configs(signal=False)
-    cells = {c: evaluate(make_heuristic(name, 30_000 + seed), configs[c], 10_000 + seed, batches) for c in CELLS}
+    policy = make_heuristic(name, HEURISTIC_OFFSET + seed)
+    cells = {c: evaluate(policy, configs[c], EVAL_OFFSET + seed, batches) for c in CELLS}
     return {"name": name, "seed": seed, "cells": cells}
 
 
@@ -53,8 +56,7 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=min(os.cpu_count() or 1, 8))
     parser.add_argument("--out", default="results/budget_check.json")
     args = parser.parse_args()
-    profile = PROFILES["full"]
-    seeds, batches = profile.seeds, profile.eval_batches
+    seeds, batches = RETIRED_SEEDS, PROFILES["full"].eval_batches
 
     started = time.time()
     with ProcessPoolExecutor(args.workers, mp_context=get_context("spawn")) as pool:

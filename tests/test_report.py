@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fair_corridors.experiment import LEARNED_NAMES, comparisons, paired_difference, strongest
+from fair_corridors.experiment import LEARNED, comparisons, learned_names, paired_difference, strongest
 from fair_corridors.metrics import METRIC_NAMES
 from fair_corridors.report import END_MARKER, START_MARKER, render, update_readme
 
@@ -35,10 +35,11 @@ def test_learned_methods_are_compared_with_the_strongest_local_baseline():
     runs += fake_runs("approach_priority", [5.0, 6.0, 7.0])
     runs += fake_runs("level_priority", [4.0, 4.0, 4.0])
     runs += fake_runs("fcfs_fallback", [9.0, 9.0, 9.0])
-    for method in LEARNED_NAMES:
+    learned = learned_names(LEARNED)
+    for method in learned:
         runs += fake_runs(method, [3.0, 4.0, 5.0])
     assert strongest(runs, ("random_access", "approach_priority", "level_priority"), CELL) == "approach_priority"
-    result = comparisons(runs, [CELL])[CELL]
+    result = comparisons(runs, [CELL], learned)[CELL]
     assert result["strongest_decentralized"] == "approach_priority"
     diff = result["learned"]["ippo_local"]["approach_priority"]["throughput_per_100_steps"]
     assert diff["mean"] == pytest.approx(-2.0)

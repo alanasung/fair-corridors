@@ -12,7 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from fair_corridors.report import CONDITION_LABELS, METHOD_LABELS  # noqa: E402
+from fair_corridors.report import CONDITION_LABELS, METHOD_LABELS, methods_in  # noqa: E402
 
 INK = "#0b0b0b"
 MUTED = "#52514e"
@@ -31,7 +31,14 @@ METHOD_STYLES = {
     "ippo_signal_sampled": ("#e87ba4", "P", ":"),
     "ippo_displaced": ("#52514e", "*", "-"),
     "ippo_signal_randomized": ("#9c6b30", "o", "-"),
+    "ippo_gru_randomized": ("#2a78d6", "o", "-"),
+    "ippo_gru_warm": ("#c0392b", "D", "-"),
+    "ippo_gru_warm_before_ppo": ("#c0392b", "D", ":"),
+    "ippo_mlp_warm": ("#7a7a2a", "s", "-"),
+    "ippo_mlp_warm_before_ppo": ("#7a7a2a", "s", ":"),
 }
+# Methods not listed above (development candidates) are drawn in a neutral style.
+OTHER_STYLE = ("#9a9893", "o", "-")
 
 
 def _style_axes(ax) -> None:
@@ -57,7 +64,8 @@ def degradation(results: dict, path: Path) -> None:
     positions = range(len(conditions))
     for ax, (metric, label) in zip(axes, metrics.items()):
         _style_axes(ax)
-        for method, (colour, marker, line) in METHOD_STYLES.items():
+        for method in methods_in(meta):
+            colour, marker, line = METHOD_STYLES.get(method, OTHER_STYLE)
             stats = [results["methods"][method][f"{meta['train_layout']}/{c}"][metric] for c in conditions]
             ax.errorbar(positions, [s["mean"] for s in stats], yerr=[s["ci95"] for s in stats], color=colour,
                         marker=marker, linestyle=line, linewidth=1.5, markersize=5, elinewidth=1,
@@ -81,7 +89,7 @@ def learning_curves(results: dict, path: Path) -> None:
     for ax, (metric, label) in zip(axes, panels):
         _style_axes(ax)
         for method, curve in curves.items():
-            colour, _, _ = METHOD_STYLES[method]
+            colour, _, _ = METHOD_STYLES.get(method, OTHER_STYLE)
             ax.plot(curve["iteration"], curve[metric], color=colour, linewidth=2, label=METHOD_LABELS[method])
         ax.set_xlabel("Training iteration", fontsize=9, color=INK)
         ax.set_title(label, fontsize=10, color=INK, loc="left")

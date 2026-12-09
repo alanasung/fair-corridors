@@ -31,8 +31,7 @@ from fair_corridors.evaluate import Policy, evaluate
 from fair_corridors.fairness import TRANSFER_RULES, delay_levels, merge_payments
 from fair_corridors.metrics import mean_and_ci95
 from fair_corridors.ppo import PolicyActor, TrainConfig, train
-
-DEV_SEEDS = (100, 101, 102)
+from fair_corridors.seeds import DEV_SEEDS, EVAL_OFFSET, POLICY_OFFSET
 
 
 def gate_diagnostics(policy: Policy, env_config: EnvConfig, seed: int, batches: int) -> dict[str, float]:
@@ -89,10 +88,10 @@ def _diagnose(job: tuple[str, float, str, int, int]) -> dict:
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     env_config = EnvConfig(signal_enabled=True, transfer_rule=rule)
-    model, _ = train(env_config, TrainConfig(iterations=iterations, fairness_weight=weight), seed)
+    model = train(env_config, TrainConfig(iterations=iterations, fairness_weight=weight), seed).model
     eval_config = EnvConfig(num_envs=64, signal_enabled=True, transfer_rule=rule)
-    stats = gate_diagnostics(PolicyActor(model, 20_000 + seed), eval_config, 10_000 + seed, 4)
-    outcome = evaluate(PolicyActor(model, 20_000 + seed), eval_config, 10_000 + seed, 4)
+    stats = gate_diagnostics(PolicyActor(model, POLICY_OFFSET + seed), eval_config, EVAL_OFFSET + seed, 4)
+    outcome = evaluate(PolicyActor(model, POLICY_OFFSET + seed), eval_config, EVAL_OFFSET + seed, 4)
     keep = ("throughput_per_100_steps", "mean_delay", "p95_delay", "gini_delay")
     return {"name": name, "seed": seed, **stats, **{key: outcome[key] for key in keep}}
 
