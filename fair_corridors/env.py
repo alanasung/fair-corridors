@@ -39,6 +39,9 @@ SIGNAL_OBS = slice(11, 16)
 DISTANCE_SCALE = 12.0
 
 _NEVER = 1 << 30
+# Aircraft exactly at a sensing or radio radius count as in range. Without the margin,
+# rounding in the position arithmetic decided such pairs by heading.
+RANGE_TOLERANCE = 1e-9
 
 
 @dataclass(frozen=True)
@@ -305,7 +308,7 @@ class CorridorEnv:
     def _neighbours(self, radius: float) -> np.ndarray:
         positions = self._positions()
         offsets = positions[:, None, :, :] - positions[:, :, None, :]
-        within = (offsets**2).sum(axis=-1) <= radius**2
+        within = (offsets**2).sum(axis=-1) <= radius**2 + RANGE_TOLERANCE
         active = self.active
         adjacency = within & active[:, None, :] & active[:, :, None]
         adjacency &= ~np.eye(self.config.num_aircraft, dtype=bool)[None]
