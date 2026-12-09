@@ -5,7 +5,7 @@ STAMP := $(VENV)/.installed
 
 export MPLCONFIGDIR := $(CURDIR)/.cache/matplotlib
 
-.PHONY: setup test smoke reproduce figures diagnostics repro-check clean
+.PHONY: setup test smoke reproduce figures budget-check diagnostics repro-check clean
 
 setup: $(STAMP)
 
@@ -28,6 +28,9 @@ reproduce: $(STAMP)
 RESULTS ?= results/results.json
 figures: $(STAMP)
 	$(BIN)/python -m fair_corridors.plots $(RESULTS)
+
+budget-check: $(STAMP)
+	$(BIN)/python -m fair_corridors.budget_check
 
 diagnostics: $(STAMP)
 	$(BIN)/python -m fair_corridors.diagnostics
